@@ -1,0 +1,30 @@
+{
+  "meta": {
+    "title": "Token price and off-peak timer",
+    "description": "Shows the current DeepSeek token price in rubles, whether the current period is peak or off-peak (grace), and a live countdown to the next switch. Prices and the exchange-rate multiplier are editable in the plugin config; the CNY→RUB rate comes from the Central Bank of Russia.",
+    "detail": "docs/DETAIL.md"
+  },
+  "ui": {
+    "pill.statusPeak": "Peak",
+    "pill.statusOffPeak": "Off-peak",
+    "pill.toOffPeak": "until off-peak {time}",
+    "pill.remaining": "{time} left",
+    "pill.price": "{price} ₽/1M",
+    "pill.priceYuan": "¥ {yen}/1M",
+    "pill.title": "Token price and off-peak timer — details",
+    "pill.loading": "…",
+    "pill.retry": "Rate unavailable · retry",
+    "pop.title": "Price per 1M tokens",
+    "pop.rate": "CBR rate: 1 ¥ = {rate} ₽",
+    "pop.rateMult": "CBR rate: 1 ¥ = {rate} ₽ (×{mult})",
+    "pop.rateUnavailable": "CBR rate unavailable",
+    "pop.refresh": "Refresh",
+    "pop.stale": "Rate not refreshed — showing the last known data",
+    "pop.schedule": "Peak (Beijing): Mon–Fri except PRC holidays, 09:00–12:00 and 14:00–18:00. Everything else is off-peak, twice as cheap.",
+    "row.inputMiss": "Input · cache miss",
+    "row.inputHit": "Input · cache hit",
+    "row.output": "Output",
+    "col.offPeak": "Off-peak",
+    "col.peak": "Peak"
+  }
+}

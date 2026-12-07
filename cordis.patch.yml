@@ -1,0 +1,20 @@
+- insert:
+    - id: ds-token-price
+      name: '@local/ds-token-price'
+      config:
+        rateMultiplier: 1.0
+        holidays: []
+        primaryModel: deepseek-v4-pro
+        models:
+          - id: deepseek-flash
+            label: DeepSeek Flash
+            prices:
+              inputCacheHit: { offPeak: 0.02, peak: 0.04 }
+              inputCacheMiss: { offPeak: 1.0, peak: 2.0 }
+              output: { offPeak: 4.0, peak: 8.0 }
+          - id: deepseek-v4-pro
+            label: DeepSeek V4 Pro
+            prices:
+              inputCacheHit: { offPeak: 0.15, peak: 0.30 }
+              inputCacheMiss: { offPeak: 4.5, peak: 9.0 }
+              output: { offPeak: 13.5, peak: 27.0 }

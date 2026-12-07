@@ -1,0 +1,30 @@
+{
+  "meta": {
+    "title": "Token 价格与低谷时段",
+    "description": "以卢布显示 DeepSeek Token 的当前价格、当前是高峰还是低谷时段，以及距离切换的倒计时。价格和汇率系数可在插件配置中修改；人民币→卢布汇率来自俄罗斯央行。",
+    "detail": "docs/DETAIL.md"
+  },
+  "ui": {
+    "pill.statusPeak": "高峰",
+    "pill.statusOffPeak": "低谷",
+    "pill.toOffPeak": "{time} 后进入低谷",
+    "pill.remaining": "还剩 {time}",
+    "pill.price": "{price} ₽/百万",
+    "pill.priceYuan": "¥ {yen}/百万",
+    "pill.title": "Token 价格与低谷时段 — 详情",
+    "pill.loading": "…",
+    "pill.retry": "汇率不可用 · 重试",
+    "pop.title": "每百万 Token 价格",
+    "pop.rate": "俄央行汇率：1 ¥ = {rate} ₽",
+    "pop.rateMult": "俄央行汇率：1 ¥ = {rate} ₽（×{mult}）",
+    "pop.rateUnavailable": "俄央行汇率不可用",
+    "pop.refresh": "刷新",
+    "pop.stale": "汇率未更新 — 显示最近一次数据",
+    "pop.schedule": "高峰（北京）：周一至周五（中国法定节假日除外）09:00–12:00、14:00–18:00；其余时段为低谷，价格减半。",
+    "row.inputMiss": "输入 · 缓存未命中",
+    "row.inputHit": "输入 · 缓存命中",
+    "row.output": "输出",
+    "col.offPeak": "低谷",
+    "col.peak": "高峰"
+  }
+}
