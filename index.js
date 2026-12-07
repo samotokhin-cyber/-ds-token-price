@@ -83,6 +83,8 @@ function readUiDictionaries() {
   return dictionaries
 }
 
+export const inject = ['webServer']
+
 export function apply(ctx, config) {
   const webServer = ctx.get('webServer')
   if (webServer === undefined) return

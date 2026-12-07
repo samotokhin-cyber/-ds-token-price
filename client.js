@@ -87,6 +87,30 @@ window.__ModuleLoader__.load({
       return yen * rate.value * (mult || 1)
     }
 
+    /**
+     * English fallback for the error and loading states: the host serves the
+     * dictionaries, so when the state request itself fails no dictionary is
+     * registered yet and `t` would otherwise display raw keys.
+     */
+    const FALLBACK_UI = {
+      'pill.loading': '…',
+      'pill.retry': 'Price unavailable · retry',
+      'pill.title': 'Token price and off-peak timer',
+      'pop.rateUnavailable': 'Exchange rate unavailable',
+      'pop.refresh': 'Refresh',
+      'pop.stale': 'Rate not refreshed — showing the last known data',
+    }
+
+    function translator(t) {
+      const base = typeof t === 'function' ? t : key => key
+      return (key, params) => {
+        const text = base(key, params)
+        if (text !== key) return text
+        const fallback = FALLBACK_UI[key]
+        return fallback === undefined ? key : fallback
+      }
+    }
+
     const CSS = `
       .dtp-pill{display:inline-flex;align-items:center;gap:8px;padding:4px 10px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-primary);font-size:12px;line-height:18px;cursor:pointer;font-family:inherit;vertical-align:middle}
       .dtp-pill:hover{border-color:var(--dsw-alias-border-l2)}
@@ -116,7 +140,7 @@ window.__ModuleLoader__.load({
     `
 
     function Root({ t, registerLocales }) {
-      const tr = typeof t === 'function' ? t : key => key
+      const tr = translator(t)
       const register = typeof registerLocales === 'function' ? registerLocales : () => {}
       const [data, setData] = useState(null)
       const [error, setError] = useState(null)
