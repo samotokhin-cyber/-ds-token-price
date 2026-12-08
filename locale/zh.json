@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Token 价格与低谷时段",
-    "description": "以卢布显示 DeepSeek Token 的当前价格、当前是高峰还是低谷时段，以及距离切换的倒计时。价格和汇率系数可在插件配置中修改；人民币→卢布汇率来自俄罗斯央行。",
+    "description": "以卢布显示 DeepSeek Token 的当前价格、当前是高峰还是低谷时段、距离切换的倒计时、钱包余额以及当前会话的花费。价格和汇率系数可在插件配置中修改；人民币→卢布汇率来自俄罗斯央行。",
     "detail": "docs/DETAIL.md"
   },
   "ui": {
@@ -20,6 +20,12 @@
     "pop.rateUnavailable": "俄央行汇率不可用",
     "pop.refresh": "刷新",
     "pop.stale": "汇率未更新 — 显示最近一次数据",
+    "pop.balance": "余额：{amount} ₽",
+    "pop.sessionCost": "本会话：{amount} ₽",
+    "pop.sessionTokens": "{n} 个 Token",
+    "pop.sessionNone": "无法获取会话成本",
+    "toast.peak": "进入高峰时段 — 价格 ×2",
+    "toast.offPeak": "进入低谷时段 — 价格 ×0.5",
     "pop.schedule": "高峰（北京）：周一至周五（中国法定节假日除外）09:00–12:00、14:00–18:00；其余时段为低谷，价格减半。",
     "row.inputMiss": "输入 · 缓存未命中",
     "row.inputHit": "输入 · 缓存命中",

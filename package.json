@@ -1,6 +1,6 @@
 {
   "name": "@local/ds-token-price",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Shows the current DeepSeek token price in rubles with a peak/off-peak countdown.",
   "private": true,
   "type": "module",

@@ -8,6 +8,7 @@ window.__ModuleLoader__.load({
 
     const NS = 'ds-token-price'
     const ROUTE = '/api/ds-token-price/state'
+    const COST_ROUTE = '/api/ds-token-price/session-cost'
     const BJ_MIN = 8 * 60
 
     function toMin(s) {
@@ -82,16 +83,17 @@ window.__ModuleLoader__.load({
       if (n === null || n === undefined || !isFinite(n)) return '—'
       return n.toLocaleString(activeLang(), { maximumFractionDigits: 2 })
     }
-    function toRub(yen, rate, mult) {
+    function fmtInt(n) {
+      if (n === null || n === undefined || !isFinite(n)) return '—'
+      return n.toLocaleString(activeLang())
+    }
+    function toRub(cny, rate, mult) {
+      if (cny === null || cny === undefined || !isFinite(cny)) return null
       if (!rate || typeof rate.value !== 'number') return null
-      return yen * rate.value * (mult || 1)
+      return cny * rate.value * (mult || 1)
     }
 
-    /**
-     * English fallback for the error and loading states: the host serves the
-     * dictionaries, so when the state request itself fails no dictionary is
-     * registered yet and `t` would otherwise display raw keys.
-     */
+    /** English fallback for error and loading states and pre-dictionary frames. */
     const FALLBACK_UI = {
       'pill.loading': '…',
       'pill.retry': 'Price unavailable · retry',
@@ -99,6 +101,12 @@ window.__ModuleLoader__.load({
       'pop.rateUnavailable': 'Exchange rate unavailable',
       'pop.refresh': 'Refresh',
       'pop.stale': 'Rate not refreshed — showing the last known data',
+      'pop.balance': 'Balance: {amount} ₽',
+      'pop.sessionCost': 'Session: {amount} ₽',
+      'pop.sessionTokens': '{n} tokens',
+      'pop.sessionNone': 'Session cost unavailable',
+      'toast.peak': 'Peak period started — prices ×2',
+      'toast.offPeak': 'Off-peak period — prices ×0.5',
     }
 
     function translator(t) {
@@ -123,6 +131,16 @@ window.__ModuleLoader__.load({
       .dtp-price{color:var(--dsw-alias-label-secondary);white-space:nowrap}
       .dtp-price b{color:var(--dsw-alias-label-primary);font-weight:600}
       .dtp-model{color:var(--dsw-alias-label-secondary);white-space:nowrap}
+      .dtp-anchor{position:fixed;left:12px;bottom:80px;z-index:900;pointer-events:none;max-width:42vw}
+      .dtp-anchor > *{pointer-events:auto}
+      .dtp-card{display:flex;flex-direction:column;gap:2px;align-items:flex-start;width:224px;max-width:100%;padding:8px 10px;border-radius:12px;background:var(--dsw-alias-bg-layer-1);border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-primary);font-size:12px;line-height:1.35;font-family:inherit;text-align:left;cursor:pointer}
+      .dtp-card:hover{border-color:var(--dsw-alias-border-l2)}
+      .dtp-card.dtp-card-error{border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary)}
+      .dtp-card-head{display:flex;align-items:center;gap:6px;white-space:nowrap}
+      .dtp-card .dtp-price{color:var(--dsw-alias-label-secondary);white-space:nowrap}
+      .dtp-card .dtp-price b{color:var(--dsw-alias-label-primary);font-weight:600}
+      .dtp-card .dtp-muted{color:var(--dsw-alias-label-secondary)}
+      .dtp-card-account{color:var(--dsw-alias-label-secondary);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
       .dtp-pop{position:fixed;z-index:1000;background:var(--dsw-alias-bg-overlay);border:1px solid var(--dsw-alias-border-l2);border-radius:10px;padding:12px 14px;width:432px;max-width:calc(100vw - 24px);overflow:auto;font-size:12px;color:var(--dsw-alias-label-primary);font-family:inherit;text-align:left}
       .dtp-pop h4{margin:10px 0 4px;font-size:13px}
       .dtp-pop h4:first-child{margin-top:0}
@@ -134,23 +152,33 @@ window.__ModuleLoader__.load({
       .dtp-pop .sec{color:var(--dsw-alias-label-secondary)}
       .dtp-meta{color:var(--dsw-alias-label-secondary);margin-top:10px;line-height:1.5}
       .dtp-meta .dtp-stale{font-style:italic}
+      .dtp-account{color:var(--dsw-alias-label-primary);margin-top:8px;line-height:1.5}
+      .dtp-account b{font-weight:600}
+      .dtp-account .dtp-muted{color:var(--dsw-alias-label-secondary);font-weight:400}
       .dtp-refresh{margin-top:6px;padding:2px 10px;border-radius:6px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font:inherit;font-size:11px;cursor:pointer}
       .dtp-refresh:hover{border-color:var(--dsw-alias-border-l2)}
       .dtp-refresh:disabled{opacity:.6;cursor:default}
+      .dtp-toast{position:fixed;top:16px;right:16px;z-index:1100;max-width:340px;padding:10px 14px;border-radius:10px;background:var(--dsw-alias-bg-overlay);border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.4;font-family:inherit}
+      .dtp-toast.dtp-toast-peak{border-left:3px solid var(--dsw-alias-state-error-primary)}
+      .dtp-toast.dtp-toast-off{border-left:3px solid var(--dsw-alias-state-success-primary)}
     `
 
-    function Root({ t, registerLocales }) {
+    function Root({ t, registerLocales, sessionId }) {
       const tr = translator(t)
       const register = typeof registerLocales === 'function' ? registerLocales : () => {}
       const [data, setData] = useState(null)
       const [error, setError] = useState(null)
       const [loading, setLoading] = useState(true)
+      const [cost, setCost] = useState(null)
+      const [balance, setBalance] = useState(null)
       const [now, setNow] = useState(Date.now())
       const [open, setOpen] = useState(false)
       const [rect, setRect] = useState(null)
+      const [toast, setToast] = useState(null)
       const anchorRef = useRef(null)
       const popRef = useRef(null)
       const aliveRef = useRef(true)
+      const prevPeakRef = useRef(null)
 
       async function load() {
         try {
@@ -173,6 +201,21 @@ window.__ModuleLoader__.load({
         load()
       }
 
+      async function loadCost() {
+        if (!sessionId) return
+        try {
+          const res = await fetch(COST_ROUTE + '?sessionId=' + encodeURIComponent(String(sessionId)), { cache: 'no-store' })
+          if (!res.ok) return
+          const payload = await res.json()
+          if (aliveRef.current) {
+            setCost(payload ? payload.cost : null)
+            setBalance(payload && payload.balance ? payload.balance.cny : null)
+          }
+        } catch {
+          /* the cost strip is optional */
+        }
+      }
+
       useEffect(() => {
         aliveRef.current = true
         load()
@@ -184,6 +227,13 @@ window.__ModuleLoader__.load({
           clearInterval(tick)
         }
       }, [])
+
+      useEffect(() => {
+        if (!sessionId) return
+        loadCost()
+        const costTimer = setInterval(loadCost, 20 * 1000)
+        return () => clearInterval(costTimer)
+      }, [sessionId])
 
       useEffect(() => {
         if (!open) return
@@ -205,9 +255,29 @@ window.__ModuleLoader__.load({
         }
       }, [open])
 
+      useEffect(() => {
+        if (!toast) return
+        const timer = setTimeout(() => setToast(null), 6000)
+        return () => clearTimeout(timer)
+      }, [toast])
+
       const cfg = data ? data.config : null
       const rate = data ? data.rate : null
       const mult = cfg && typeof cfg.rateMultiplier === 'number' ? cfg.rateMultiplier : 1
+
+      // Detect a peak↔off-peak transition and surface a transient notice.
+      useEffect(() => {
+        if (!cfg) return
+        const peakNow = isPeak(now, cfg)
+        if (prevPeakRef.current === null) {
+          prevPeakRef.current = peakNow
+          return
+        }
+        if (prevPeakRef.current !== peakNow) {
+          prevPeakRef.current = peakNow
+          setToast(peakNow ? 'peak' : 'off')
+        }
+      }, [now, cfg])
 
       function toggle() {
         if (!open && anchorRef.current) {
@@ -217,22 +287,26 @@ window.__ModuleLoader__.load({
         setOpen(o => !o)
       }
 
-      let pill
+      const balanceRub = balance ? toRub(balance.cny, rate, mult) : null
+      const costRub = cost ? toRub(cost.cny, rate, mult) : null
+      const tokensTotal = cost && cost.tokens ? (cost.tokens.total || 0) : null
+
+      let card
       if (!cfg) {
         if (error) {
-          pill = h(
+          card = h(
             'button',
             {
               ref: anchorRef,
               type: 'button',
-              className: 'dtp-pill dtp-error',
+              className: 'dtp-card dtp-card-error',
               title: tr('pill.retry'),
               onClick: reload,
             },
             h('span', { className: 'dtp-status', role: 'status' }, tr('pill.retry')),
           )
         } else {
-          pill = h('div', { className: 'dtp-pill' }, h('span', { className: 'dtp-count' }, tr('pill.loading')))
+          card = h('div', { className: 'dtp-card' }, h('span', { className: 'dtp-count' }, tr('pill.loading')))
         }
       } else {
         const isPeakNow = isPeak(now, cfg)
@@ -244,27 +318,34 @@ window.__ModuleLoader__.load({
           yen = primary.prices.output[isPeakNow ? 'peak' : 'offPeak']
         }
         const rub = toRub(yen, rate, mult)
-        pill = h(
+        const accountLine = [
+          balanceRub !== null ? tr('pop.balance', { amount: fmtMoney(balanceRub) }) : null,
+          costRub !== null ? tr('pop.sessionCost', { amount: fmtMoney(costRub) }) : null,
+        ].filter(Boolean).join(' · ')
+        card = h(
           'button',
           {
             ref: anchorRef,
             type: 'button',
-            className: 'dtp-pill ' + (isPeakNow ? 'dtp-peak' : 'dtp-off'),
+            className: 'dtp-card ' + (isPeakNow ? 'dtp-peak' : 'dtp-off'),
             'aria-expanded': open,
             'aria-haspopup': 'dialog',
             'aria-controls': 'dtp-popover',
             title: tr('pill.title'),
             onClick: toggle,
           },
-          h('span', { className: 'dtp-dot' }),
-          h('span', { className: 'dtp-status' }, isPeakNow ? tr('pill.statusPeak') : tr('pill.statusOffPeak')),
-          h('span', { className: 'dtp-count' },
-            isPeakNow ? tr('pill.toOffPeak', { time: fmtDur(remainMs) }) : tr('pill.remaining', { time: fmtDur(remainMs) })),
+          h('span', { className: 'dtp-card-head' },
+            h('span', { className: 'dtp-dot' }),
+            h('span', { className: 'dtp-status' }, isPeakNow ? tr('pill.statusPeak') : tr('pill.statusOffPeak')),
+            h('span', { className: 'dtp-count' },
+              isPeakNow ? tr('pill.toOffPeak', { time: fmtDur(remainMs) }) : tr('pill.remaining', { time: fmtDur(remainMs) })),
+          ),
           h('span', { className: 'dtp-price' },
             h('b', null, rub === null ? '—' : tr('pill.price', { price: fmtMoney(rub) })),
-            ' · ' + tr('pill.priceYuan', { yen: yen === null ? '—' : fmtMoney(yen) }),
+            h('span', { className: 'dtp-muted' }, ' · ' + tr('pill.priceYuan', { yen: yen === null ? '—' : fmtMoney(yen) })),
           ),
           primary ? h('span', { className: 'dtp-model' }, primary.label || primary.id) : null,
+          accountLine ? h('span', { className: 'dtp-card-account' }, accountLine) : null,
         )
       }
 
@@ -334,18 +415,37 @@ window.__ModuleLoader__.load({
           },
             h('h4', { id: 'dtp-pop-title' }, tr('pop.title')),
             ...modelBlocks,
+            h('div', { className: 'dtp-account' },
+              balanceRub !== null
+                ? h('div', null, h('b', null, tr('pop.balance', { amount: fmtMoney(balanceRub) })))
+                : null,
+              cost && cost.cny !== null && cost.cny !== undefined
+                ? h('div', null,
+                    h('b', null, tr('pop.sessionCost', { amount: costRub === null ? '—' : fmtMoney(costRub) })),
+                    tokensTotal !== null ? h('span', { className: 'dtp-muted' }, ' · ' + tr('pop.sessionTokens', { n: fmtInt(tokensTotal) })) : null,
+                  )
+                : h('div', { className: 'dtp-muted' }, tr('pop.sessionNone')),
+            ),
             h('div', { className: 'dtp-meta' },
               h('div', null, rateLine + (rate && rate.date ? ' · ' + String(rate.date).slice(0, 10) : '')),
               error ? h('div', { className: 'dtp-stale', role: 'status' }, tr('pop.stale')) : null,
               h('div', null, tr('pop.schedule')),
-              h('button', { type: 'button', className: 'dtp-refresh', onClick: reload, disabled: loading }, tr('pop.refresh')),
+              h('button', { type: 'button', className: 'dtp-refresh', onClick: () => { reload(); loadCost() }, disabled: loading }, tr('pop.refresh')),
             ),
           ),
           document.body,
         )
       }
 
-      return h(React.Fragment, null, h('style', null, CSS), pill, popover)
+      const toastEl = toast
+        ? createPortal(
+            h('div', { className: 'dtp-toast dtp-toast-' + toast, role: 'status' }, tr(toast === 'peak' ? 'toast.peak' : 'toast.offPeak')),
+            document.body,
+          )
+        : null
+
+      const anchored = createPortal(h('div', { className: 'dtp-anchor' }, card), document.body)
+      return h(React.Fragment, null, h('style', null, CSS), anchored, popover, toastEl)
     }
 
     return {
